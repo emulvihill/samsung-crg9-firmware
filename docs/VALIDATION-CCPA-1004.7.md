@@ -122,7 +122,20 @@ all passing on Python 3.12 with both Samsung images present.
 6. Selecting DisplayPort 1, DisplayPort 2 and HDMI from the monitor's own
    Source menu still works.
 
-Not re-tested after installation: the behavior of `0x03`.
+7. `0x03` stays unpredictable, as before the patch. The patch leaves its
+   branch byte-identical (it jumps to the shared selection call without storing
+   a selector; `aeon_block` shows the same path before and after). Observed:
+
+   | Firmware | Situation | Result of `0x03` |
+   | --- | --- | --- |
+   | 1004.6 | DP1 shown, last DDC set `0x09` | brief flicker, stayed on DP1 |
+   | 1004.6 | DP2 shown via Source menu, last DDC set `0x06` | switched to HDMI |
+   | 1004.6 | HDMI shown (no signal) | no visible change |
+   | 1004.7 | DP2 shown, last DDC set `0x0A` | no visible change |
+   | 1004.7 | `0x06`, standby on HDMI, Source menu back to DP2 | brief flicker, stayed on DP2 |
+
+   The two DP2-via-Source-menu cases differ, so `0x03` is not a usable input
+   command on either firmware.
 
 The patcher therefore refuses to run under zlib-ng. One stalled attempt is not
 proof that zlib-ng output is always rejected, but it was the only difference
