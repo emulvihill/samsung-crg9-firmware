@@ -85,6 +85,41 @@ This experimental patch is provided without warranty; see `LICENSE`. Running
 the script or flashing modified firmware may damage your monitor. The original
 and modified full firmware images are not distributed in this repository.
 
+## CCPA monitors (m-RG949CCPA-1004.6)
+
+Some CRG9 units run the CCPA firmware family instead of CCAA, even with the
+same model code (the CCPA test unit is also an LC49RG90SSNXZA, label version
+CA03, made June 2022). Check **System → Self Diagnosis** for the software
+version before choosing a patcher. The same Samsung archive
+contains `m-RG949CCPA-1004.6[A294].bin`, and `patch_crg9_ccpa_dp2.py` adds the
+same DP2 case to it, producing an image identified as **1004.7**:
+
+```text
+m-RG949CCPA-1004.6[A294].bin
+2951988 bytes
+SHA-256: 1cec199ac2ebda949fda74394628f27814ceab0d131e0be30eaae556db9e5a19
+```
+
+```sh
+python3 patch_crg9_ccpa_dp2.py '/path/to/m-RG949CCPA-1004.6[A294].bin'
+```
+
+Use a Python whose `zlib` is standard zlib, such as 3.12 or 3.13. Python 3.14
+on Windows uses zlib-ng, and a zlib-ng build stalled the monitor's updater at
+0%, so the script refuses to run there. With Python 3.12 and zlib 1.3.1 the
+output is:
+
+```text
+m-RG949CCPA-1004.7[265F].bin
+SHA-256: 713e04b602505ac0bb126f1484b4feae02ce696a2ddd1459ad643b67f5731424
+```
+
+The 1004.7 candidate installed on one CCPA monitor, and VCP `0x60` value `0x0A`
+then selected DP2. See `docs/VALIDATION-CCPA-1004.7.md`. If the updater's
+progress bar does not start moving within a minute or two, remove power; the
+monitor tested here then started normally on 1004.6. Do not install a CCAA
+image on a CCPA monitor, or the reverse.
+
 ## License and trademarks
 
 The patcher and repository documentation are available under the MIT License;
