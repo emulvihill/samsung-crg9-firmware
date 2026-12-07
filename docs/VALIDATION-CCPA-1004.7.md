@@ -119,8 +119,10 @@ all passing on Python 3.12 with both Samsung images present.
    "No Signal"), and `0x0A` sent 6 seconds later over the inactive DP2 link
    switched back to DP2.
 
-Not separately re-tested after installation: selecting each input from the
-monitor's own Source menu, and the behavior of `0x03`.
+6. Selecting DisplayPort 1, DisplayPort 2 and HDMI from the monitor's own
+   Source menu still works.
+
+Not re-tested after installation: the behavior of `0x03`.
 
 The patcher therefore refuses to run under zlib-ng. One stalled attempt is not
 proof that zlib-ng output is always rejected, but it was the only difference
