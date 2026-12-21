@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import sys
 import unittest
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -28,6 +29,8 @@ class CcpaInputBlockTests(unittest.TestCase):
         image = path.read_bytes()
         if patcher.sha256(image) != patcher.SOURCE_SHA256:
             raise AssertionError("Integration fixture is not the exact Samsung original")
+        if "ng" in zlib.ZLIB_RUNTIME_VERSION.lower():
+            raise unittest.SkipTest("needs a Python with standard zlib")
         cls.original_blocks = ccpa.blocks_from_main(patcher.extract_main(image))
         cls.candidate_blocks = ccpa.blocks_from_main(patcher.extract_main(patcher.patch_bytes(image)))
 

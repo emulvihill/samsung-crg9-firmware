@@ -141,6 +141,7 @@ python3 patch_crg9_dp2.py INPUT.bin [OUTPUT.bin]
 ```
 
 - Read and hash the complete input before creating an output.
+- Refuse a zlib-ng runtime: its output does not fit the CCAA allocation and is not known to install.
 - Require the exact size and SHA-256 above; print both observed values on refusal.
 - If an output path is omitted, derive `m-RG949CCAA-1007.3[CHECKSUM].bin`
   after computing the updated filename checksum. Samsung's manual requires this
