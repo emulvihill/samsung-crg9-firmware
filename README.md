@@ -124,18 +124,17 @@ The 1004.7 candidate installed on one CCPA monitor, and VCP `0x60` value `0x0A`
 then selected DP2. See `docs/VALIDATION-CCPA-1004.7.md`. Do not install a CCAA
 image on a CCPA monitor, or the reverse.
 
-Do not interrupt power once the progress bar has moved. The stalled zlib-ng
-build stayed at 0% for more than 10 minutes; after mains power was removed, that
-one monitor started normally on 1004.6. That is a single observation, not a
-guarantee that cutting power is safe.
+Do not interrupt power at any point during the update, including while the
+progress bar shows 0%: a bar that is not moving does not prove that nothing is
+being written.
 
 ## Automating with display-switch
 
 [display-switch](https://github.com/haimgel/display-switch) changes the input
 when a USB switch moves a device between PCs. It skips the command when the
-monitor already reports the requested input. On the CCPA test monitor, reads of
-VCP `0x60` over DisplayPort always returned `0x0A`, whichever input was showing,
-so `on_usb_connect = 0x0A` never switched back to DP2.
+monitor already reports the requested input. The owner of the CCPA test monitor
+reports that reads of VCP `0x60` over DisplayPort always return `0x0A`, whichever
+input is showing, so `on_usb_connect = 0x0A` never switches back to DP2.
 
 Set `0x010A` instead. The monitor uses only the low byte (`0x0A`), while
 display-switch sees a value that differs from the reported one and always sends
@@ -149,9 +148,10 @@ on_usb_connect = 0x010A
 on_usb_disconnect = 0x09
 ```
 
-Replace `usb_device` with your own device's ID. On 1004.7 this worked in both
-directions from the DP2 PC alone, because the monitor accepts input commands on
-an input it is not showing. It has not been tested on CCAA 1007.3.
+Replace `usb_device` with your own device's ID. The same owner reports that this
+works in both directions on 1004.7 from the DP2 PC alone, because the monitor
+accepts input commands on an input it is not showing. It has not been tested on
+CCAA 1007.3.
 
 ## License and trademarks
 

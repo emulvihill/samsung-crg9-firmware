@@ -43,6 +43,21 @@ def crc_reference(data, width, polynomial):
     return result
 
 
+class ZlibRuntimeTests(unittest.TestCase):
+    """Needs no firmware image, so it also runs in a clean checkout."""
+
+    def test_only_zlib_ng_runtimes_are_refused(self):
+        for version in ("1.3.1.zlib-ng", "1.3.1.ZLIB-NG"):
+            with self.subTest(version=version):
+                with mock.patch.object(patcher.zlib, "ZLIB_RUNTIME_VERSION", version):
+                    with self.assertRaisesRegex(ValueError, "zlib-ng"):
+                        patcher.require_standard_zlib()
+        for version in ("1.2.11", "1.3.1", "1.3.2"):
+            with self.subTest(version=version):
+                with mock.patch.object(patcher.zlib, "ZLIB_RUNTIME_VERSION", version):
+                    patcher.require_standard_zlib()
+
+
 class PatcherTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -163,7 +178,7 @@ class PatcherTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
         self.assertEqual(self.source.read_bytes(), wrong_family)
 
-    def test_zlib_ng_runtime_is_refused(self):
+    def test_patching_under_zlib_ng_is_refused(self):
         with mock.patch.object(patcher.zlib, "ZLIB_RUNTIME_VERSION", "1.3.1.zlib-ng"):
             with self.assertRaisesRegex(ValueError, "zlib-ng"):
                 patcher.patch_bytes(self.original)

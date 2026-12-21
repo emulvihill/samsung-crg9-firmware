@@ -64,7 +64,8 @@ The embedded version string at decompressed offset `0x20714c` changes from
 
 The CCAA integrity recipe in `analysis/PATCH-DESIGN.md` reproduces every
 stored field of the original CCPA image: main CRC16 `0x6834`, application
-CRC32, file CRC32 at `0x2d0b30`, and filename checksum `A294`. The CCPA image
+CRC32, file CRC32 at `0x2d0b30`, filename checksum `A294`, and the three fields
+derived from the stream length (`0x10008`, `0x1000c`, `0x311ca`). The CCPA image
 is 2,951,988 bytes, its main stream ends at `0x14eaa3`, and the used-image
 endpoint at `0x10020` is `0x2d0b30`.
 
@@ -83,8 +84,10 @@ same toolchain reproduces the published CCAA 1007.3 artifact byte-for-byte
 
 ## Offline checks
 
-`tests/test_patch_crg9_ccpa.py` and `tests/test_input_patch_ccpa.py`: 14 tests,
-all passing on Python 3.12 with both Samsung images present.
+`tests/test_patch_crg9_ccpa.py` and `tests/test_input_patch_ccpa.py`, with both
+Samsung images present: the contributor's 14 tests pass on Python 3.12. After
+integration, 15 pass on Python 3.14.8 with standard zlib 1.3.2, which also
+reproduces the artifact above byte-for-byte.
 
 - The CCPA blocks decode instruction-for-instruction like the CCAA blocks,
   with every branch target shifted by exactly +0x2C2.
@@ -94,6 +97,11 @@ all passing on Python 3.12 with both Samsung images present.
   the original.
 - The CCPA and CCAA candidates take the same path and store the same selector
   for every input.
+- A scan of the whole original application at every byte offset for direct
+  branches, jumps and calls into the two replaced ranges finds one real
+  instruction, the setter's own HDMI branch to `0x26D999`. The only other match,
+  at `0x26B8BD`, straddles two instructions and is not executed as a jump. CCAA
+  1007.2 gives the same picture. (Added on integration, 2026-12-21.)
 - Exact-input, wrong-hash, truncation, wrong-family (CCAA), overwrite, repeat
   and default-name checks mirror `test_patch_crg9.py`.
 
@@ -136,6 +144,13 @@ all passing on Python 3.12 with both Samsung images present.
 
    The two DP2-via-Source-menu cases differ, so `0x03` is not a usable input
    command on either firmware.
+
+8. Reported by the same owner in issue #2 on 2026-12-07, for use with
+   display-switch: reads of `0x60` over DisplayPort return `0x0A` whichever
+   input is showing, and setting `0x010A` selects DP2 like `0x0A`. The setter
+   loads a single input byte (`bg.lbz`), which is consistent with only the low
+   byte being used. With `0x010A` for DP2 and `0x09` for DP1, switching worked
+   in both directions from the DP2 PC. Individual readings were not recorded.
 
 The patcher therefore refuses to run under zlib-ng. One stalled attempt is not
 proof that zlib-ng output is always rejected, but it was the only difference

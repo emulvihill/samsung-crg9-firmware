@@ -37,6 +37,21 @@ def crc_reference(data, width, polynomial):
     return result
 
 
+class ZlibRuntimeTests(unittest.TestCase):
+    """Needs no firmware image, so it also runs in a clean checkout."""
+
+    def test_only_zlib_ng_runtimes_are_refused(self):
+        for version in ("1.3.1.zlib-ng", "1.3.1.ZLIB-NG"):
+            with self.subTest(version=version):
+                with mock.patch.object(patcher.zlib, "ZLIB_RUNTIME_VERSION", version):
+                    with self.assertRaisesRegex(ValueError, "zlib-ng"):
+                        patcher.require_standard_zlib()
+        for version in ("1.2.11", "1.3.1", "1.3.2"):
+            with self.subTest(version=version):
+                with mock.patch.object(patcher.zlib, "ZLIB_RUNTIME_VERSION", version):
+                    patcher.require_standard_zlib()
+
+
 class CcpaPatcherTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -112,6 +127,10 @@ class CcpaPatcherTests(unittest.TestCase):
         self.assertEqual(crc_reference(image[:FILE_CRC], 32, 0x04c11db7),
                          int.from_bytes(image[FILE_CRC:FILE_CRC + 4], "big"))
         self.assertEqual(sum(image[:FILE_CRC + 4]) & 0xffff, 0xA294)
+        for offset, expected in ((0x10008, 0x200000 + MAIN_END - 0x30080), (0x1000c, MAIN_END),
+                                 (0x311ca, MAIN_END - 0x30080), (0x10020, FILE_CRC)):
+            with self.subTest(offset=hex(offset)):
+                self.assertEqual(struct.unpack_from("<I", image, offset)[0], expected)
 
     def test_wrong_hash_and_truncation_create_no_output(self):
         for data in (self.original[:-1], bytes(len(self.original)),
@@ -134,7 +153,7 @@ class CcpaPatcherTests(unittest.TestCase):
         self.assertIn("SHA-256", run.stderr)
         self.assertFalse(self.output.exists())
 
-    def test_zlib_ng_runtime_is_refused(self):
+    def test_patching_under_zlib_ng_is_refused(self):
         with mock.patch.object(patcher.zlib, "ZLIB_RUNTIME_VERSION", "1.3.1.zlib-ng"):
             with self.assertRaisesRegex(ValueError, "zlib-ng"):
                 patcher.patch_bytes(self.original)

@@ -18,6 +18,7 @@ OLD_SEGMENT_2 = bytes.fromhex("98 c3 c0 e0 09 41 f8 c7 07 d3 e7 ff a5 cc 2f fd d
 NEW_SEGMENT_2 = bytes.fromhex("98 c3 90 04 98 c2 c0 e0 09 41 f8 c7 07 d3 2f ff 32")
 SHIFT = 0x2C2
 FIRMWARE = ROOT / "firmware/m-RG949CCPA-1004.6[A294].bin"
+STANDARD_ZLIB = "ng" not in zlib.ZLIB_RUNTIME_VERSION.lower()
 
 
 class CcpaInputBlockTests(unittest.TestCase):
@@ -29,10 +30,9 @@ class CcpaInputBlockTests(unittest.TestCase):
         image = path.read_bytes()
         if patcher.sha256(image) != patcher.SOURCE_SHA256:
             raise AssertionError("Integration fixture is not the exact Samsung original")
-        if "ng" in zlib.ZLIB_RUNTIME_VERSION.lower():
-            raise unittest.SkipTest("needs a Python with standard zlib")
         cls.original_blocks = ccpa.blocks_from_main(patcher.extract_main(image))
-        cls.candidate_blocks = ccpa.blocks_from_main(patcher.extract_main(patcher.patch_bytes(image)))
+        if STANDARD_ZLIB:
+            cls.candidate_blocks = ccpa.blocks_from_main(patcher.extract_main(patcher.patch_bytes(image)))
 
     def test_00_blocks_match_the_ccaa_blocks_except_absolute_operands(self):
         self.assertEqual(self.original_blocks, ccpa.ORIGINAL_BLOCKS)
@@ -52,6 +52,7 @@ class CcpaInputBlockTests(unittest.TestCase):
                     self.assertEqual(ip.operands[-1] - ia.operands[-1], SHIFT)
                 offset += ia.size
 
+    @unittest.skipUnless(STANDARD_ZLIB, "needs a Python with standard zlib")
     def test_01_candidate_blocks_are_the_declared_replacements(self):
         primary = ccpa.ORIGINAL_BLOCKS[ccpa.ENTRY]
         start = 0x26D8CD - ccpa.ENTRY
@@ -63,6 +64,7 @@ class CcpaInputBlockTests(unittest.TestCase):
         self.assertEqual(ccpa.ORIGINAL_BLOCKS[ccpa.OUTLINE_ENTRY], OLD_SEGMENT_2)
         self.assertEqual(self.candidate_blocks, expected)
 
+    @unittest.skipUnless(STANDARD_ZLIB, "needs a Python with standard zlib")
     def test_02_dp2_fails_on_original_then_passes_on_candidate(self):
         original = ccpa.run(self.original_blocks, 0x0A, 0x7C)
         self.assertEqual((original.selection, original.calls, original.writes), (0x7C, (), ()))
@@ -71,6 +73,7 @@ class CcpaInputBlockTests(unittest.TestCase):
         self.assertEqual(candidate.calls, (ccpa.CALL_TARGET,))
         self.assertEqual(candidate.writes, ((ccpa.SELECTOR_ADDRESS, 2),))
 
+    @unittest.skipUnless(STANDARD_ZLIB, "needs a Python with standard zlib")
     def test_03_all_non_dp2_inputs_preserve_original_behavior(self):
         comparisons = 0
         for value in range(256):
@@ -89,6 +92,7 @@ class CcpaInputBlockTests(unittest.TestCase):
                 comparisons += 1
         self.assertEqual(comparisons, 256 * 256)
 
+    @unittest.skipUnless(STANDARD_ZLIB, "needs a Python with standard zlib")
     def test_04_ccpa_and_ccaa_candidates_behave_identically(self):
         ccaa_candidate = dict(ccaa.ORIGINAL_BLOCKS)
         primary = ccaa_candidate[ccaa.ENTRY]
