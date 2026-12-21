@@ -22,6 +22,7 @@ PATCHED_MAIN_SHA = "fafa1d58d8b2317f53ae172ea717d8a7fba911491d6071b632d7a019b03e
 VERSION_OFFSET = 0x2070ac
 ORIGINAL_VERSION = b"m-RG949CCAA-1007.2\0"
 CANDIDATE_VERSION = b"m-RG949CCAA-1007.3\0"
+STANDARD_ZLIB = "ng" not in zlib.ZLIB_RUNTIME_VERSION.lower()
 CODE_REPLACEMENTS = (
     (0x69e0b, bytes.fromhex("d0e9f5c6c0e00941f8c7fe1f"),
      bytes.fromhex("d0ea0682d0e9f5a690ca9002")),
@@ -40,6 +41,21 @@ def crc_reference(data, width, polynomial):
             top = result & (1 << (width - 1))
             result = ((result << 1) ^ (polynomial if top else 0)) & mask
     return result
+
+
+class ZlibRuntimeTests(unittest.TestCase):
+    """Needs no firmware image, so it also runs in a clean checkout."""
+
+    def test_only_zlib_ng_runtimes_are_refused(self):
+        for version in ("1.3.1.zlib-ng", "1.3.1.ZLIB-NG"):
+            with self.subTest(version=version):
+                with mock.patch.object(patcher.zlib, "ZLIB_RUNTIME_VERSION", version):
+                    with self.assertRaisesRegex(ValueError, "zlib-ng"):
+                        patcher.require_standard_zlib()
+        for version in ("1.2.11", "1.3.1", "1.3.2"):
+            with self.subTest(version=version):
+                with mock.patch.object(patcher.zlib, "ZLIB_RUNTIME_VERSION", version):
+                    patcher.require_standard_zlib()
 
 
 class PatcherTests(unittest.TestCase):
@@ -68,6 +84,7 @@ class PatcherTests(unittest.TestCase):
             capture_output=True, text=True, timeout=30,
         )
 
+    @unittest.skipUnless(STANDARD_ZLIB, "needs a Python with standard zlib")
     def test_exact_input_writes_only_the_intended_program_change(self):
         run = self.run_cli()
         self.assertEqual(run.returncode, 0, run.stderr)
@@ -106,6 +123,7 @@ class PatcherTests(unittest.TestCase):
         self.assertEqual(crc_reference(result[:0x2c60b0], 32, 0x04c11db7),
                          int.from_bytes(result[0x2c60b0:0x2c60b4], "big"))
 
+    @unittest.skipUnless(STANDARD_ZLIB, "needs a Python with standard zlib")
     def test_candidate_changes_only_the_version_digit_beyond_the_prior_candidate(self):
         original_main = zlib.decompress(self.original[0x33880:], -15)
         self.assertEqual(
@@ -160,6 +178,12 @@ class PatcherTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
         self.assertEqual(self.source.read_bytes(), wrong_family)
 
+    def test_patching_under_zlib_ng_is_refused(self):
+        with mock.patch.object(patcher.zlib, "ZLIB_RUNTIME_VERSION", "1.3.1.zlib-ng"):
+            with self.assertRaisesRegex(ValueError, "zlib-ng"):
+                patcher.patch_bytes(self.original)
+
+    @unittest.skipUnless(STANDARD_ZLIB, "needs a Python with standard zlib")
     def test_repeated_runs_are_identical_on_one_runtime(self):
         one = self.run_cli()
         self.assertEqual(one.returncode, 0, one.stderr)
@@ -168,6 +192,7 @@ class PatcherTests(unittest.TestCase):
         self.assertEqual(two.returncode, 0, two.stderr)
         self.assertEqual(other.read_bytes(), self.output.read_bytes())
 
+    @unittest.skipUnless(STANDARD_ZLIB, "needs a Python with standard zlib")
     def test_default_name_uses_the_computed_checksum(self):
         run = subprocess.run([sys.executable, str(SCRIPT), str(self.source)],
                              capture_output=True, text=True, timeout=30)
@@ -177,6 +202,7 @@ class PatcherTests(unittest.TestCase):
         checksum = sum(outputs[0].read_bytes()[:0x2c60b4]) & 0xffff
         self.assertEqual(outputs[0].name, f"m-RG949CCAA-1007.3[{checksum:04X}].bin")
 
+    @unittest.skipUnless(STANDARD_ZLIB, "needs a Python with standard zlib")
     def test_a_larger_valid_compression_stream_is_refused(self):
         original_compressor = zlib.compressobj
         def stored_blocks(*args, **kwargs):

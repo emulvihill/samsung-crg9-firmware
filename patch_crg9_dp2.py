@@ -49,6 +49,14 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def require_standard_zlib():
+    """zlib-ng output is too large here, and stalled the CCPA updater at 0% in hardware testing."""
+    runtime = zlib.ZLIB_RUNTIME_VERSION
+    require("ng" not in runtime.lower(),
+            f"zlib runtime {runtime} is zlib-ng, whose output is not known to install; "
+            "run this script with a Python that uses standard zlib (for example 3.12 or 3.13)")
+
+
 @lru_cache(maxsize=2)
 def crc_table(width, polynomial):
     mask = (1 << width) - 1
@@ -87,6 +95,7 @@ def patch_bytes(original):
     require(len(original) == IMAGE_SIZE and observed == SOURCE_SHA256,
             f"Wrong firmware: expected {IMAGE_SIZE} bytes and SHA-256 {SOURCE_SHA256}; "
             f"received {len(original)} bytes and SHA-256 {observed}")
+    require_standard_zlib()
     main = bytearray(extract_main(original))
     require(sha256(main) == ORIGINAL_MAIN_SHA256, "Original application SHA-256 mismatch")
     for offset, before_hex, after_hex in REPLACEMENTS:

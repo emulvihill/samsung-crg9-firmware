@@ -4,6 +4,7 @@ import os
 import time
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 
 import patch_crg9_dp2 as patcher
@@ -80,6 +81,8 @@ class CandidateInputBlockTests(unittest.TestCase):
         if patcher.sha256(cls.original_image) != patcher.SOURCE_SHA256:
             raise AssertionError("Integration fixture is not the exact Samsung original")
         cls.original_main = patcher.extract_main(cls.original_image)
+        if "ng" in zlib.ZLIB_RUNTIME_VERSION.lower():
+            raise unittest.SkipTest("needs a Python with standard zlib")
         cls.patched_image = patcher.patch_bytes(cls.original_image)
         cls.patched_main = patcher.extract_main(cls.patched_image)
         cls.actual_original_blocks = blocks_from_main(cls.original_main)
